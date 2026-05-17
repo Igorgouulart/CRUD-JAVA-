@@ -1,0 +1,136 @@
+import br.com.dio.dao.UserDAO;
+import br.com.dio.exception.CustomException;
+import br.com.dio.exception.EmptyStorageException;
+import br.com.dio.exception.UserNotFoundException;
+import br.com.dio.exception.ValidatorException;
+import br.com.dio.model.MenuOption;
+import br.com.dio.model.UserModel;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Scanner;
+
+import static br.com.dio.validator.UserValidator.verifyModel;
+
+public class Main {
+    private final static UserDAO dao = new UserDAO();
+    private final static Scanner scan = new Scanner(System.in);
+
+    public static void main(String[] args)  {
+        while (true) {
+            System.out.println("Bem vindo ao cadastro de usuários, selecione a operação desejada");
+
+            System.out.println("1 - Cadastrar");
+            System.out.println("2 - Atualizar");
+            System.out.println("3 - Excluir");
+            System.out.println("4 - Mostrar o identificador");
+            System.out.println("5 - Listar");
+            System.out.println("6 - Sair");
+            var UserInput = scan.nextInt();
+            var SelectedOption = MenuOption.values()[UserInput - 1];
+            switch (SelectedOption) {
+                case SAVE -> {
+                    try {
+                        var user = dao.save(requestToSave());
+                        System.out.printf("Usuário cadastrado %s%n", user);
+                    } catch (CustomException ex) {
+                        System.out.println(ex.getMessage());
+                        ex.printStackTrace();
+                    }
+                }
+                case UPDATE -> {
+                    try {
+                        var user = dao.update(requestToUpdate());
+                        System.out.printf("Usuário atualizado %s%n", user);
+                    } catch (UserNotFoundException | EmptyStorageException ex) {
+                        System.out.println(ex.getMessage());
+                    } catch (CustomException ex) {
+                        System.out.println(ex.getMessage());
+                        ex.printStackTrace();
+                    } finally {
+                        System.out.println("==================");
+                    }
+                }
+                case DELETE -> {
+                    try {
+                        dao.delete(requestId());
+                        System.out.println("Usuário Excluido com sucesso!");
+                    } catch (UserNotFoundException | EmptyStorageException ex) {
+                        System.out.println(ex.getMessage());
+                    } finally {
+                        System.out.println("==================");
+                    }
+                }
+                case FIND_BY_ID -> {
+                    try {
+
+                        var user = dao.findById(requestId());
+                        var id = requestId();
+                        System.out.printf("Usuários com id %s%n", id);
+                        System.out.println(user);
+                    } catch (UserNotFoundException | EmptyStorageException ex) {
+                        System.out.println(ex.getMessage());
+                    }
+                }
+                case FIND_ALL -> {
+                    var users = dao.findAll();
+                    System.out.println("Usuários cadastrados: ");
+                    System.out.println("=====================");
+                    users.forEach(System.out::println);
+                    System.out.println("==========fim===========");
+                }
+                case EXIT -> System.exit(0);
+
+            }
+
+        }
+
+
+    }
+
+    private static UserModel requestToSave() {
+
+        System.out.println("Digite seu nome: ");
+        var name = scan.next();
+        System.out.println("Digite seu e-mail: ");
+        var email = scan.next();
+        System.out.println("Digite sua data de nascimento (dd/MM/yyyy): ");
+        var birthdayString = scan.next();
+        var formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        var birthday = LocalDate.parse(birthdayString, formatter);
+        return validateInputs(0, name, email, birthday);
+    }
+
+    private static UserModel validateInputs(final long id, final String name,
+                                            final String email, final LocalDate birthday)  {
+        var user = new UserModel(id, name, email, birthday);
+
+       try{
+        verifyModel(user);
+        return user;
+        }catch (ValidatorException ex) {
+           throw new CustomException("O seu usuário contém erros: " + ex.getMessage(), ex);
+       }
+    }
+
+    private static long requestId() {
+        System.out.println("Informe o identificador do usuário");
+        return scan.nextLong();
+    }
+
+    private static UserModel requestToUpdate() {
+
+        System.out.println("Informe o identificador do usuário");
+        var id = scan.nextLong();
+        System.out.println("Digite seu nome: ");
+        var name = scan.next();
+        System.out.println("Digite seu e-mail: ");
+        var email = scan.next();
+        System.out.println("Digite sua data de nascimento (dd/MM/yyyy): ");
+        var birthdayString = scan.next();
+        var formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        var birthday = LocalDate.parse(birthdayString, formatter);
+        return validateInputs(id, name, email, birthday);
+
+    }
+}
