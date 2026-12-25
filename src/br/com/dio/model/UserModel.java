@@ -1,7 +1,6 @@
 package br.com.dio.model;
 
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.Objects;
 
 public class UserModel {

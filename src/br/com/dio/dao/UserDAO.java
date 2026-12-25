@@ -22,8 +22,7 @@ public class UserDAO {
 
     public UserModel update(final UserModel model) {
         var toUpdate = findById(model.getId());
-        models.remove(toUpdate);
-        models.add(model);
+        models.set(models.indexOf(toUpdate), model); // mantém a posição na lista
         return model;
     }
 
@@ -41,17 +40,9 @@ public class UserDAO {
                 .orElseThrow(() -> new UserNotFoundException(message));
     }
 
+    /** Cópia somente leitura: a lista interna só muda pelos métodos desta classe. */
     public List<UserModel> findAll() {
-        List<UserModel> result;
-
-        try {
-        verifyStorage();
-        result=models;
-        }  catch (EmptyStorageException ex) {
-            ex.printStackTrace();
-            result = new ArrayList<>();
-        }
-        return result;
+        return List.copyOf(models);
     }
 
     private void verifyStorage() {
